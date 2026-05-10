@@ -1,0 +1,24 @@
+{
+  "name": "api_publica_posts",
+  "type": "api",
+  "base_url": "https://jsonplaceholder.typicode.com/posts",
+  "output_file": "data/api_scraped.csv",
+  "auth": {
+    "type": "none"
+  },
+  "pagination": {
+    "type": "none"
+  },
+  "data_path": "",
+  "fields_mapping": {
+    "id":        "id",
+    "usuario_id":"userId",
+    "titulo":    "title",
+    "cuerpo":    "body"
+  },
+  "rate_limit": {
+    "requests_per_second": 2.0,
+    "min_delay": 0.5,
+    "max_delay": 1.0
+  }
+}

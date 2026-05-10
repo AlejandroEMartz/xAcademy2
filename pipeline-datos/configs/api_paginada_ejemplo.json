@@ -1,0 +1,32 @@
+{
+  "name": "api_paginada_usuarios",
+  "type": "api",
+  "base_url": "https://reqres.in/api/users",
+  "output_file": "data/usuarios_scraped.csv",
+  "auth": {
+    "type": "none"
+  },
+  "pagination": {
+    "type": "page",
+    "param": "page",
+    "start": 1,
+    "max_pages": 3,
+    "max_records": 100
+  },
+  "data_path": "data",
+  "fields_mapping": {
+    "id":         "id",
+    "email":      "email",
+    "nombre":     "first_name",
+    "apellido":   "last_name",
+    "avatar_url": "avatar"
+  },
+  "extra_params": {
+    "per_page": 6
+  },
+  "rate_limit": {
+    "requests_per_second": 1.0,
+    "min_delay": 0.5,
+    "max_delay": 1.5
+  }
+}

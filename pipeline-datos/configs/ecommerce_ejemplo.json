@@ -1,0 +1,26 @@
+{
+  "name": "ecommerce_productos",
+  "type": "html",
+  "base_url": "https://books.toscrape.com/catalogue/page-1.html",
+  "output_file": "data/ecommerce_scraped.csv",
+  "respect_robots": true,
+  "container_selector": "article.product_pod",
+  "fields": {
+    "titulo":        { "selector": "h3 a",       "attribute": "title",  "transform": "strip" },
+    "precio":        { "selector": "p.price_color","attribute": "text",  "transform": "strip" },
+    "disponibilidad":{ "selector": "p.availability","attribute": "text", "transform": "strip" },
+    "rating":        { "selector": "p.star-rating","attribute": "class", "transform": "strip" },
+    "url_libro":     { "selector": "h3 a",        "attribute": "href",  "transform": "strip" }
+  },
+  "pagination": {
+    "type": "path",
+    "param": "page",
+    "start": 1,
+    "max_pages": 5
+  },
+  "rate_limit": {
+    "requests_per_second": 1.0,
+    "min_delay": 1.0,
+    "max_delay": 2.5
+  }
+}
