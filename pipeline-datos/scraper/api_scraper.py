@@ -1,10 +1,7 @@
 """
 api_scraper.py
 --------------
-REST API scraper with support for:
-  - Auth: Bearer token, API key (header or query param), Basic
-  - Pagination: page-based, offset/limit, cursor
-  - JSON path extraction for nested responses
+REST API scraper with support for auth (bearer, api_key, basic) and pagination.
 """
 from __future__ import annotations
 
@@ -25,7 +22,6 @@ logger = logging.getLogger(__name__)
 
 
 def _get_nested(data: Any, path: str) -> Any:
-    """Extract a value from a nested structure using dot-notation path."""
     if not path:
         return data
     for key in path.split("."):
@@ -42,14 +38,9 @@ class APIScraper:
     def __init__(self, config: ScraperConfig) -> None:
         self.config = config
         self.session = requests.Session()
-        self.session.headers.update({
-            "Accept": "application/json",
-            "Content-Type": "application/json",
-        })
+        self.session.headers.update({"Accept": "application/json", "Content-Type": "application/json"})
         self.session.headers.update(config.headers)
         self._setup_auth()
-
-    # ── Auth ────────────────────────────────────────────────────────────────
 
     def _setup_auth(self) -> None:
         auth = self.config.auth
@@ -61,21 +52,17 @@ class APIScraper:
             return
         if auth.type == "bearer":
             self.session.headers["Authorization"] = f"Bearer {token}"
-        elif auth.type == "api_key":
-            if auth.header_name:
-                self.session.headers[auth.header_name] = token
+        elif auth.type == "api_key" and auth.header_name:
+            self.session.headers[auth.header_name] = token
         elif auth.type == "basic":
             import base64
             self.session.headers["Authorization"] = "Basic " + base64.b64encode(token.encode()).decode()
-
-    # ── HTTP ─────────────────────────────────────────────────────────────────
 
     def _get(self, params: dict) -> Any | None:
         all_params = {**self.config.extra_params, **params}
         auth = self.config.auth
         if auth.type == "api_key" and auth.query_param:
-            token = os.environ.get(auth.env_var, "")
-            all_params[auth.query_param] = token
+            all_params[auth.query_param] = os.environ.get(auth.env_var, "")
         try:
             resp = self.session.get(self.config.base_url, params=all_params, timeout=30)
             if resp.status_code == 429:
@@ -89,21 +76,13 @@ class APIScraper:
             logger.error("API error: %s", exc)
             return None
 
-    # ── Extraction ───────────────────────────────────────────────────────────
-
     def _to_records(self, data: Any) -> list[dict]:
         items = _get_nested(data, self.config.data_path) if self.config.data_path else data
         if not isinstance(items, list):
             return []
         if not self.config.fields_mapping:
             return [i for i in items if isinstance(i, dict)]
-        return [
-            {col: _get_nested(item, path) for col, path in self.config.fields_mapping.items()}
-            for item in items
-            if isinstance(item, dict)
-        ]
-
-    # ── Pagination strategies ─────────────────────────────────────────────────────────
+        return [{col: _get_nested(item, path) for col, path in self.config.fields_mapping.items()} for item in items if isinstance(item, dict)]
 
     def _scrape_none(self) -> list[dict]:
         data = self._get({})
@@ -165,18 +144,10 @@ class APIScraper:
             time.sleep(1.0 / max(self.config.rate_limit.requests_per_second, 0.1))
         return records
 
-    # ── Public API ─────────────────────────────────────────────────────────────
-
     def scrape(self) -> pd.DataFrame:
-        pg_type = self.config.pagination.type
-        dispatch = {
-            "none": self._scrape_none,
-            "page": self._scrape_page,
-            "query_param": self._scrape_page,
-            "offset": self._scrape_offset,
-            "cursor": self._scrape_cursor,
-        }
-        records = dispatch.get(pg_type, self._scrape_none)()
+        dispatch = {"none": self._scrape_none, "page": self._scrape_page, "query_param": self._scrape_page,
+                    "offset": self._scrape_offset, "cursor": self._scrape_cursor}
+        records = dispatch.get(self.config.pagination.type, self._scrape_none)()
         df = pd.DataFrame(records)
         console.print(f"\n[bold green]Scraping API completo:[/bold green] {len(df):,} registros")
         return df
